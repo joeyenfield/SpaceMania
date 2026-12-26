@@ -62,6 +62,7 @@ public class CommandService {
         client.getCommand().registerCommand(new ClientListRoomsCommand(client));
         client.getCommand().registerCommand(new ClientSetCommand(client));
         client.getCommand().registerCommand(new ClientSetGridRenderCommand(client));
+        client.getCommand().registerCommand(new com.emptypockets.spacemania.network.old.client.commands.settings.ClientGridFxCommand(client));
         client.getCommand().registerCommand(new ClientSpawnCommand(client));
 
     }

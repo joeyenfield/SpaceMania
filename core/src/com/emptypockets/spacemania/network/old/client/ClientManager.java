@@ -57,8 +57,10 @@ public class ClientManager implements Disposable {
 		// Update Room
 
 		//Update your player with your movement
-		if(player != null){
-			int playerId = player.getEntityId();
+		ClientEngine engine = this.engine;
+		MyPlayer me = this.player;
+		if(me != null && engine != null){
+			int playerId = me.getEntityId();
 			Entity ent = engine.getEntityManager().getEntityById(playerId);
 			if(ent instanceof PlayerEntity){
 				PlayerEntity player = (PlayerEntity)ent;
@@ -177,6 +179,10 @@ public class ClientManager implements Disposable {
 	}
 
 	public void joinLobby() {
+		if (engine == null) {
+			getConsole().println("Not connected to a server");
+			return;
+		}
 		engine.getEntityManager().clear();
 		engine.start();
 		getConsole().println("Joining :  Lobby");
@@ -185,6 +191,10 @@ public class ClientManager implements Disposable {
 	}
 
 	public void joinRoom(String name) {
+		if (engine == null) {
+			getConsole().println("Not connected to a server");
+			return;
+		}
 		engine.getEntityManager().clear();
 		engine.start();
 		getConsole().println("Joining Room : " + name);

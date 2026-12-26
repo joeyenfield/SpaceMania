@@ -18,6 +18,18 @@ public class OnScreenInput extends ClientInputProducer {
 	int keyShootLeft = Keys.LEFT;
 	int keyShootRight = Keys.RIGHT;
 
+	// Programmatic control (see GameControl), added on top of pads/keys
+	final float[] override = new float[4];
+	volatile long overrideUntil = 0;
+
+	public synchronized void setOverride(float moveX, float moveY, float shootX, float shootY, long durationMs) {
+		override[0] = moveX;
+		override[1] = moveY;
+		override[2] = shootX;
+		override[3] = shootY;
+		overrideUntil = durationMs <= 0 ? 0 : System.currentTimeMillis() + durationMs;
+	}
+
 	@Override
 	public void update() {
 		getInput().getMove().set(0, 0);
@@ -56,6 +68,13 @@ public class OnScreenInput extends ClientInputProducer {
 		}
 		if (Gdx.input.isKeyPressed(keyShootDown)) {
 			getInput().getShoot().y += -1;
+		}
+
+		if (overrideUntil != 0 && System.currentTimeMillis() < overrideUntil) {
+			synchronized (this) {
+				getInput().getMove().add(override[0], override[1]);
+				getInput().getShoot().add(override[2], override[3]);
+			}
 		}
 	}
 

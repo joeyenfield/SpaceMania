@@ -22,10 +22,13 @@ import com.emptypockets.spacemania.Constants;
 import com.emptypockets.spacemania.MainGame;
 import com.emptypockets.spacemania.commandLine.CommandLinePanel;
 import com.emptypockets.spacemania.engine.input.NamedInputMultiplexer;
+import com.emptypockets.spacemania.gui.old.renderer.Bloom;
 import com.emptypockets.spacemania.gui.old.renderer.EngineRender;
+import com.emptypockets.spacemania.gui.old.renderer.engine.GridLook;
 import com.emptypockets.spacemania.gui.old.renderer.OverlayRender;
 import com.emptypockets.spacemania.gui.tools.StageScreen;
 import com.emptypockets.spacemania.metrics.plotter.DataLogger;
+import com.emptypockets.spacemania.network.old.client.ClientEngine;
 import com.emptypockets.spacemania.network.old.client.ClientManager;
 import com.emptypockets.spacemania.network.old.client.commands.rooms.ClientSpawnCommand;
 import com.emptypockets.spacemania.network.old.engine.entities.Entity;
@@ -45,12 +48,15 @@ public class ClientScreen extends StageScreen {
 	ClientManager client;
 
 	TextButton showConsole;
+	TextButton showMenu;
+	GameMenu menu;
 
 	TextButton respawnButton;
 
 	boolean alive;
 
 	EngineRender render;
+	Bloom bloom;
 	OverlayRender overlay;
 
 	ClientInputProducer clientInputProducer;
@@ -94,6 +100,7 @@ public class ClientScreen extends StageScreen {
 	public void show() {
 		super.show();
 		render = new EngineRender();
+		bloom = new Bloom();
 		overlay = new OverlayRender();
 	}
 
@@ -116,6 +123,7 @@ public class ClientScreen extends StageScreen {
 		respawnButton = new TextButton("Respawn", getSkin());
 
 		showConsole = new TextButton("C", getSkin());
+		showMenu = new TextButton("Menu", getSkin());
 		movePad = new Touchpad(0, getSkin());
 		shootPad = new Touchpad(0, getSkin());
 		((OnScreenInput) clientInputProducer).setMovePad(movePad);
@@ -154,7 +162,7 @@ public class ClientScreen extends StageScreen {
 
 		Table inset = new Table();
 		inset.row();
-		inset.add();
+		inset.add(showMenu).size(minTouchSize * 1.4f, minTouchSize);
 		inset.add(respawnButton).height(insetSize).expandX().fillX();
 		inset.add(showConsole).size(minTouchSize, minTouchSize);
 
@@ -176,11 +184,28 @@ public class ClientScreen extends StageScreen {
 		stage.addActor(commandLinePanel);
 		commandLinePanel.setVisible(false);
 
+		menu = new GameMenu(client, getSkin(), minTouchSize, new Runnable() {
+			@Override
+			public void run() {
+				toggleConsole();
+			}
+		});
+		stage.addActor(menu);
+		menu.setVisible(client.getEngine() == null);
+		menu.centerOnStage();
+		stage.addListener(menu.escapeListener());
+
 		showConsole.addListener(new ChangeListener() {
 			@Override
 			public void changed(ChangeEvent event, Actor actor) {
-				commandLinePanel.setVisible(!commandLinePanel.isVisible());
-				updateCommandScreenSize();
+				toggleConsole();
+			}
+		});
+
+		showMenu.addListener(new ChangeListener() {
+			@Override
+			public void changed(ChangeEvent event, Actor actor) {
+				menu.toggle();
 			}
 		});
 
@@ -196,6 +221,30 @@ public class ClientScreen extends StageScreen {
 		return client;
 	}
 
+	public OnScreenInput getInputProducer() {
+		return (OnScreenInput) clientInputProducer;
+	}
+
+	public boolean isConsoleVisible() {
+		return commandLinePanel != null && commandLinePanel.isVisible();
+	}
+
+	public boolean isMenuVisible() {
+		return menu != null && menu.isVisible();
+	}
+
+	public GameMenu getMenu() {
+		return menu;
+	}
+
+	public void toggleConsole() {
+		commandLinePanel.setVisible(!commandLinePanel.isVisible());
+		updateCommandScreenSize();
+		if (commandLinePanel.isVisible()) {
+			commandLinePanel.toFront();
+		}
+	}
+
 	public void updateCommandScreenSize() {
 		commandLinePanel.setPosition(0, 0);
 		commandLinePanel.setSize(getStage().getWidth(), getStage().getHeight() - minTouchSize);
@@ -205,6 +254,9 @@ public class ClientScreen extends StageScreen {
 	public void resize(int width, int height) {
 		super.resize(width, height);
 		updateCommandScreenSize();
+		if (menu != null) {
+			menu.centerOnStage();
+		}
 	}
 
 	@Override
@@ -266,10 +318,20 @@ public class ClientScreen extends StageScreen {
 
 	@Override
 	public void drawScreen(float delta) {
-		if (client.getEngine() != null)
-			synchronized (client.getEngine()) {
-				render.render(getScreenCamera(), client.getEngine());
+		// Read once: a disconnect on the network thread can null it at any time
+		ClientEngine engine = client.getEngine();
+		if (engine != null) {
+			boolean glow = GridLook.bloom && bloom.isAvailable();
+			if (glow) {
+				bloom.begin();
 			}
+			synchronized (engine) {
+				render.render(getScreenCamera(), engine);
+			}
+			if (glow) {
+				bloom.end(GridLook.bloomThreshold, GridLook.bloomIntensity, GridLook.bloomPasses);
+			}
+		}
 	}
 
 	@Override

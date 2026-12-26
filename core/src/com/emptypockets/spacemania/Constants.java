@@ -22,10 +22,12 @@ public class Constants {
 	public static boolean RENDER_DEBUG = false;
 	public static boolean RENDER_TEXTURE = true;
 
-	public static int GRID_SIZE_X = 2;
-	public static int GRID_SIZE_Y = 2;
-	public static int GRID_RENDER = 0;
-	public static final boolean GRID_DYNAMIC = false;
+	// Grid defaults. The client engine copies these when a game starts and the
+	// menu / console commands update them, so settings carry over between games.
+	public static int GRID_SIZE_X = 100;
+	public static int GRID_SIZE_Y = 100;
+	public static int GRID_RENDER = 2; // 0 none, 1 texture, 2 neon (GridSystem.RENDER_*)
+	public static boolean GRID_DYNAMIC = true;
 
 	public static final int SERVER_BUFFER_OBJECT = 5 * 1024 * 1024;
 	public static final int SERVER_BUFFER_WRITE = 5 * 1024 * 1024;

@@ -19,7 +19,14 @@ public class ClientSetGridSizeCommand extends ClientCommand {
 			try {
 				int sizeX = Integer.parseInt(data[0]);
 				int sizeY = Integer.parseInt(data[1]);
-				client.getEngine().getGridData().setSize(sizeX, sizeY);
+				if (client.getEngine() == null) {
+					com.emptypockets.spacemania.Constants.GRID_SIZE_X = Math.max(2, Math.min(sizeX, com.emptypockets.spacemania.network.old.engine.grid.GridSystem.MAX_SIZE));
+					com.emptypockets.spacemania.Constants.GRID_SIZE_Y = Math.max(2, Math.min(sizeY, com.emptypockets.spacemania.network.old.engine.grid.GridSystem.MAX_SIZE));
+					getConsole().println("Grid size will be " + com.emptypockets.spacemania.Constants.GRID_SIZE_X + " x " + com.emptypockets.spacemania.Constants.GRID_SIZE_Y + " when a game starts");
+				} else {
+					client.getEngine().setGridSize(sizeX, sizeY);
+					getConsole().println("Grid size : " + client.getEngine().getGridData().getSizeX() + " x " + client.getEngine().getGridData().getSizeY());
+				}
 			} catch (Throwable t) {
 				getConsole().println("Error with command : " + t.getLocalizedMessage());
 				getConsole().error(t);

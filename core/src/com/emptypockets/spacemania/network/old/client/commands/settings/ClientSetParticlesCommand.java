@@ -18,7 +18,11 @@ public class ClientSetParticlesCommand extends ClientCommand {
 		} else {
 			try {
 				int number = Integer.parseInt(data[0]);
-				client.getEngine().getParticleSystem().setMaxParticles(number);
+				if (client.getEngine() == null) {
+					com.emptypockets.spacemania.Constants.DEFAULT_PARTICLES = Math.max(0, number);
+				} else {
+					client.getEngine().setMaxParticles(number);
+				}
 			} catch (Throwable t) {
 				getConsole().println("Error with command : " + t.getLocalizedMessage());
 				getConsole().error(t);

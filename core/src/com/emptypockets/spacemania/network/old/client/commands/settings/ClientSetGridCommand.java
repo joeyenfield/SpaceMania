@@ -18,11 +18,13 @@ public class ClientSetGridCommand extends ClientCommand {
 		} else {
 			try {
 				int type = Integer.parseInt(data[0]);
-				if (type == 0) {
-					client.getEngine().setDynamicGrid(false);
+				boolean dynamic = type != 0;
+				if (client.getEngine() == null) {
+					com.emptypockets.spacemania.Constants.GRID_DYNAMIC = dynamic;
 				} else {
-					client.getEngine().setDynamicGrid(true);
+					client.getEngine().setDynamicGrid(dynamic);
 				}
+				getConsole().println("Grid : " + (dynamic ? "dynamic" : "static"));
 			} catch (Throwable t) {
 				getConsole().println("Error with command : " + t.getLocalizedMessage());
 				getConsole().error(t);

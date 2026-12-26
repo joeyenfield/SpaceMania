@@ -36,7 +36,8 @@ public class OverlayRender implements Disposable {
 
 		batch.begin();
 		final float x = -camera.viewportWidth / 2;
-		float topY = camera.viewportHeight / 2;
+		// Below the Menu button in the top left corner
+		float topY = camera.viewportHeight / 2 - 78;
 		int glyphHeight = 20;
 
 		MyPlayer player = manager.getPlayer();

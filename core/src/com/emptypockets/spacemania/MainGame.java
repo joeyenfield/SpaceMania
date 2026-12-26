@@ -1,5 +1,7 @@
 package com.emptypockets.spacemania;
 
+import com.emptypockets.spacemania.control.GameControl;
+
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
@@ -57,6 +59,14 @@ public class MainGame extends Game implements InputProcessor {
 		loadingScreen.setProceededOnLood(proceededOnLood);
 		loadingScreen.setNextScreen(currentScreen);
 		setScreen(gameScreen);
+	}
+
+	@Override
+	public void render() {
+		super.render();
+		if (GameControl.isEnabled()) {
+			GameControl.get().afterFrame();
+		}
 	}
 
 	@Override

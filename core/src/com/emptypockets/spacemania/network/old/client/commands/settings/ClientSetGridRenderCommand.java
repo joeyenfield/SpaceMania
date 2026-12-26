@@ -8,26 +8,29 @@ public class ClientSetGridRenderCommand extends ClientCommand {
 
 	public ClientSetGridRenderCommand(ClientManager client) {
 		super("gridrender", client);
-		setDescription("Changes the renderer of the grid - 0 (NONE), 1 (Texture), 2 (Path)");
+		setDescription("Changes the renderer of the grid - 0 (none), 1 (texture), 2 (neon)");
 	}
 
 	@Override
 	public void exec(String args) {
-		String[] data = args.toLowerCase().split(" ");
-		if (data.length != 1) {
-			getConsole().println("A number is needed");
+		String value = args == null ? "" : args.trim().toLowerCase();
+		int type;
+		if (value.equals("0") || value.equals("none") || value.equals("off")) {
+			type = GridSystem.RENDER_NONE;
+		} else if (value.equals("1") || value.equals("texture")) {
+			type = GridSystem.RENDER_TEXTURE;
+		} else if (value.equals("2") || value.equals("neon") || value.equals("path")) {
+			type = GridSystem.RENDER_PATH;
 		} else {
-			try {
-				int type = Integer.parseInt(data[0]);
-				if (type == 0) {
-					client.getEngine().getGridData().setRenderType(GridSystem.RENDER_TEXTURE);
-				} else {
-					client.getEngine().getGridData().setRenderType(GridSystem.RENDER_PATH);
-				}
-			} catch (Throwable t) {
-				getConsole().println("Error with command : " + t.getLocalizedMessage());
-				getConsole().error(t);
-			}
+			getConsole().println("Usage: gridrender 0 (none) | 1 (texture) | 2 (neon)");
+			return;
 		}
+		if (client.getEngine() == null) {
+			getConsole().println("No game running - grid render will be " + GridSystem.renderTypeName(type) + " when one starts");
+			com.emptypockets.spacemania.Constants.GRID_RENDER = type;
+			return;
+		}
+		client.getEngine().setGridRender(type);
+		getConsole().println("Grid render : " + GridSystem.renderTypeName(type));
 	}
 }

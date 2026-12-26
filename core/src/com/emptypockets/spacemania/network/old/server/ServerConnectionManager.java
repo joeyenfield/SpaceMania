@@ -42,7 +42,6 @@ public class ServerConnectionManager extends Listener {
                 return createConnection();
             }
         };
-        server.start();
         server.addListener(this);
     }
 
@@ -56,6 +55,8 @@ public class ServerConnectionManager extends Listener {
 
     public void start() throws IOException {
         manager.console.printf("Starting Server [%d,%d]\n", tcpPort, udpPort);
+        // Kryonet's update thread ends on stop(), so start a fresh one each time
+        server.start();
         server.bind(tcpPort, udpPort);
     }
 

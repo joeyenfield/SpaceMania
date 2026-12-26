@@ -21,8 +21,9 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.emptypockets.spacemania.Constants;
 import com.emptypockets.spacemania.gui.old.renderer.engine.BackgroundRenderer;
-import com.emptypockets.spacemania.gui.old.renderer.engine.GridPathRenderer;
-import com.emptypockets.spacemania.gui.old.renderer.engine.GridTextureRenderer;
+import com.emptypockets.spacemania.gui.old.renderer.engine.GridLook;
+import com.emptypockets.spacemania.gui.old.renderer.engine.GridRenderer;
+import com.emptypockets.spacemania.network.old.engine.entities.MovingEntity;
 import com.emptypockets.spacemania.holders.SingleProcessor;
 import com.emptypockets.spacemania.network.old.client.ClientEngine;
 import com.emptypockets.spacemania.network.old.client.player.ClientPlayer;
@@ -65,8 +66,7 @@ public class EngineRender {
 	GlyphLayout fontLayout = new GlyphLayout();
 	BitmapFont font;
 
-	GridTextureRenderer gridTextureRender;
-	GridPathRenderer gridPathRender;
+	GridRenderer gridRender;
 	BackgroundRenderer backgroundRender;
 
 	Vector3 screenStart = new Vector3();
@@ -80,8 +80,7 @@ public class EngineRender {
 			t.setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
 		}
 
-		gridTextureRender = new GridTextureRenderer();
-		gridPathRender = new GridPathRenderer();
+		gridRender = new GridRenderer();
 		shapeRender = new ShapeRenderer();
 		backgroundRender = new BackgroundRenderer();
 
@@ -214,16 +213,10 @@ public class EngineRender {
 		if (Constants.RENDER_DEBUG) {
 			renderSpatialPartionDebug(camera, engine.getEntitySpatialPartition());
 		}
-		if (Constants.RENDER_TEXTURE && engine.getGridData().getRenderType() == GridSystem.RENDER_PATH) {
-			engine.getGridData().addListener(gridPathRender);
-			engine.getGridData().removeListener(gridTextureRender);
-			gridPathRender.updateBounds();
-			gridPathRender.render(engine.getGridData(), viewport, shapeRender);
-		} else if (Constants.RENDER_TEXTURE && engine.getGridData().getRenderType() == GridSystem.RENDER_TEXTURE) {
-			engine.getGridData().addListener(gridTextureRender);
-			engine.getGridData().removeListener(gridPathRender);
-			// Render Grid
-			gridTextureRender.render(camera, engine);
+		int gridType = engine.getGridData().getRenderType();
+		if (Constants.RENDER_TEXTURE && gridType != GridSystem.RENDER_NONE && gridRender.isAvailable()) {
+			collectWells(camera, engine);
+			gridRender.render(camera, engine.getGridData(), gridType);
 		} else {
 			shapeRender.begin(ShapeType.Line);
 			shapeRender.setColor(Color.WHITE);
@@ -255,6 +248,56 @@ public class EngineRender {
 		}
 		
 		renderPlayerNames(engine.getPlayerData(), engine.getEntityManager());
+	}
+
+	final ArrayList<Entity> wellCandidates = new ArrayList<Entity>();
+	final Rectangle wellArea = new Rectangle();
+
+	/**
+	 * Bullets and ships near the view bend space. If there are more than the
+	 * GPU can take, the ones nearest the centre of the view win.
+	 */
+	private void collectWells(final OrthographicCamera camera, ClientEngine engine) {
+		gridRender.clearWells();
+		float margin = Math.max(GridLook.lensRadius, GridLook.shipLensRadius) * 3;
+		wellArea.set(viewport.x - margin, viewport.y - margin, viewport.width + margin * 2, viewport.height + margin * 2);
+		wellCandidates.clear();
+		engine.getEntitySpatialPartition().getEntities(wellArea, wellCandidates);
+		for (int i = wellCandidates.size() - 1; i >= 0; i--) {
+			Entity e = wellCandidates.get(i);
+			boolean bullet = e instanceof BulletEntity && GridLook.lensStrength != 0;
+			boolean ship = e instanceof PlayerEntity && GridLook.shipLensStrength != 0;
+			if (!bullet && !ship) {
+				wellCandidates.remove(i);
+			}
+		}
+		if (wellCandidates.size() > gridRender.getMaxWells()) {
+			final float cx = camera.position.x, cy = camera.position.y;
+			java.util.Collections.sort(wellCandidates, new java.util.Comparator<Entity>() {
+				@Override
+				public int compare(Entity a, Entity b) {
+					return Float.compare(a.getPos().dst2(cx, cy), b.getPos().dst2(cx, cy));
+				}
+			});
+		}
+		for (Entity e : wellCandidates) {
+			float x = e.getPos().x, y = e.getPos().y;
+			float tx = x, ty = y;
+			if (e instanceof MovingEntity) {
+				Vector2 vel = ((MovingEntity) e).getVel();
+				tx = x - vel.x * GridLook.lensTrail;
+				ty = y - vel.y * GridLook.lensTrail;
+			}
+			boolean added;
+			if (e instanceof BulletEntity) {
+				added = gridRender.addWell(x, y, tx, ty, GridLook.lensRadius, GridLook.lensStrength, GridLook.lensGlow);
+			} else {
+				added = gridRender.addWell(x, y, x, y, GridLook.shipLensRadius, GridLook.shipLensStrength, GridLook.lensGlow * 0.5f);
+			}
+			if (!added) {
+				break;
+			}
+		}
 	}
 
 	public void renderPlayerNames(ClientPlayerManager players, final EntityManager entities) {
